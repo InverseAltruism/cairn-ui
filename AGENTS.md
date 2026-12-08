@@ -7,10 +7,37 @@ switch, the identity avatar, the logos. Public, MIT for the code and SIL OFL 1.1
 neither (README, "Licence and credits"). Consumers copy a pinned commit and
 check each file's sha256; nothing is published to npm (`"private": true`).
 
+## Cross-repo standard
+
+This repo follows the maintainers' cross-repo engineering standard (a private document). The part that binds a
+contributor here:
+
+- One home per concept: every token value lives in `src/palette.mjs`, every shared file here; a consumer copies a
+  pinned commit and never edits or re-declares what it copied.
+- No empty `catch {}` (Biome's `noEmptyBlockStatements` at `error`); every catch states why it may swallow.
+- Tests check behaviour at boundaries. A fix ships with a test that fails without it, plus an assertion that the
+  honest path still passes. A skipped test names its reason and when it un-skips. `npm test` is offline and
+  deterministic. No test reads another repo's working tree.
+- Comments state constraints and non-obvious invariants, not history or audit IDs. Removing code needs the same
+  evidence as adding it.
+- Docs: this file holds what stays true (no version tables, no status snapshots; the version is in `package.json` and
+  the tags). History goes to `CHANGELOG.md`. Dates are absolute, no em dashes.
+
+Known deviations:
+
+- The shipped files sit at the repo root and `src/` holds only the generator's inputs: every consumer path, both
+  manifests and `fonts.css`'s relative URLs name the root, so they stay there.
+- No TypeScript and no `typecheck` script: the shipped code is plain JavaScript; `theme.d.ts` and `avatar.d.ts` are
+  held to the scripts by `test/files.test.mjs`.
+- Nothing runs in a real browser here: the tests run the real scripts against stand-in globals. cairn and the wallet
+  run the vendored files in Chromium in their own suites.
+
 ## Rules
 
 - One source of values: every token lives in `src/palette.mjs`. `tokens.css` is generated (`npm run build`) and
-  committed; never edit it by hand. Every token is `--ui-*`, so it cannot collide with a consumer's own properties.
+  committed; never edit it by hand. Every token is `--ui-*`. The namespace is shared by rule, not enforced: consumers
+  keep their own custom properties out of `--ui-`, and this repo uses three non-token names there (`--ui-reveal-x`,
+  `--ui-reveal-y`, `--ui-avatar-size`).
 - A colour change keeps `test/palette.test.mjs` green: every text role at 4.5:1 on `bg`, `surface` and `sunken` in both
   themes; on each state tint, its own state colour, `ink` and `ink-2` at 4.5:1; control boundaries and focus rings
   (`line-strong`, `ink`) at 3:1 on `bg` and `surface`. `muted` on a tint and `line-strong` on `sunken` are not checked
@@ -60,5 +87,24 @@ npm run check:dashes-paths
 - cairn (private): `public/ui/`, served to the site and, through the front door, to the explorer.
 - cairn-wallet (public): vendored in `src/vendor/cairn-ui/` with a `PROVENANCE.json` (the commit and each file's
   sha256); its build copies the files to `dist/ui/` only when every byte matches.
+- csd-indexer (public): `public/explorer.html` loads the `/ui/` files from the front door, each tagged `?v=<commit>`. For
+  a direct hit on the indexer, where `/ui/*` answers 404, it keeps a light-only fallback copy of the tokens it reads
+  (its own `@layer tokens` block; the font stacks differ on purpose, without Geist) and three motion values as script
+  literals. A change to those values is also a change there.
 
 A change here reaches a consumer only when that consumer re-vendors a new commit in its own reviewed PR.
+
+## Releasing
+
+1. Bump `version` in `package.json` and move the CHANGELOG's "Unreleased" entries under the new version and date.
+2. Merge, then tag the merge commit `v<version>`: the commit the consumers will pin.
+3. Re-vendor cairn and the wallet at that same commit, in one wave: cairn's `public/ui/` and the `cairnUi` row of
+   `public/vendor/PROVENANCE.json` (checked by `scripts/check-vendor-fresh.mjs --thirdparty-fetch`), the wallet's
+   `src/vendor/cairn-ui/` (`node scripts/check-ui-vendor.mjs --write <commit>`). Two consumers on different commits
+   can draw two avatars for one name.
+4. Update the `?v=` tag of every changed file in cairn's pages and in csd-indexer's `public/explorer.html`, and its
+   fallback tokens when a token value changed.
+
+`v0.4.0` tags `6fd589e`, a docs-only merge; both consumers pin its first parent, `786c5fb`. The 15 shipped files are
+byte-identical in the two commits (only `AGENTS.md` and `README.md` differ), so the pin and the tag ship the same
+bytes. From the next release, step 2 tags the commit the consumers pin.

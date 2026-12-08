@@ -121,5 +121,5 @@ export const SCALE = {
   "z-intro": "100",
 };
 
-/** Every token is written as --ui-<name>, so it cannot collide with a consumer's own custom properties. */
+/** Every token is written as --ui-<name>; consumers keep their own custom properties out of that namespace. */
 export const PREFIX = "--ui-";
