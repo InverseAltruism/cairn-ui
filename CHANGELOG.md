@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Tests: `test/files.test.mjs` holds `avatar.css` to the class `avatar.js` writes, `fonts.css` to the first family of
+  `--ui-font-sans` and `--ui-font-mono`, and `theme.d.ts` and `avatar.d.ts` to the names the scripts define. Lint: an
+  empty block is an error, not a warning. AGENTS.md: the cross-repo standard and this repo's deviations from it, the
+  explorer's fallback copy of the tokens as a third consumer, the release steps, and the `--ui-` namespace as a rule
+  for consumers rather than a guarantee. No shipped file changes.
 - CI runs both jobs on `ubuntu-24.04`, not `ubuntu-latest`, as the other Cairn repos do. GitHub moved the latest image
   to 26.04, where playwright-core 1.60.0 cannot install its Chromium (the wallet's CI failed there on 2026-11-07); this
   repo's jobs install no Chromium, so the pin keeps them from changing under a commit. `test/ci-runner-image.test.mjs`
